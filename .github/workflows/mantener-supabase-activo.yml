@@ -1,0 +1,40 @@
+# Mantiene activo el proyecto gratuito de Supabase.
+# Supabase pausa los proyectos del plan gratuito que pasan una semana sin actividad en la base de datos.
+# Esta tarea hace una consulta de solo lectura cada 3 días. Usa la URL y la clave pública de config.js;
+# por las políticas RLS no devuelve datos de nadie, pero la consulta cuenta como actividad.
+# Si falla (por ejemplo, porque el proyecto ya estaba pausado), GitHub envía un correo de aviso.
+name: Mantener Supabase activo
+
+on:
+  schedule:
+    - cron: "17 13 */3 * *"   # 08:17 hora de Colombia, cada 3 días
+  workflow_dispatch:           # permite ejecutarla a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+      - name: Consultar la base de datos
+        run: |
+          URL=$(grep -oE 'SUPABASE_URL: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          KEY=$(grep -oE 'SUPABASE_KEY: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No se encontraron SUPABASE_URL o SUPABASE_KEY en config.js"; exit 1; fi
+          for intento in 1 2 3; do
+            CODE=$(curl -s -o respuesta.txt -w '%{http_code}' --max-time 30 \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+              "$URL/rest/v1/docs?select=id&limit=1")
+            echo "Intento $intento: HTTP $CODE"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then echo "Supabase respondió; el proyecto sigue activo."; exit 0; fi
+            sleep 20
+          done
+          echo "Supabase no respondió correctamente. Si el proyecto está pausado, reactívelo en supabase.com (Resume project)."
+          cat respuesta.txt
+          exit 1
