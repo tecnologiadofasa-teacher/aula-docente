@@ -7,7 +7,7 @@
 window.AULA_CONFIG = {
   SUPABASE_URL: "https://kxjizqrbcyfqzdwmufzg.supabase.co",
   SUPABASE_KEY: "sb_publishable_Rc6g76ZZMmdIV509jkpmWQ__N7M0HfR",
-  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_ID: "448693819391-ohle7tt2msoaimv5s80v8psh4a1v2vgb.apps.googleusercontent.com",
   // Cambiar a true cuando el proveedor Google esté activado en Supabase (Authentication → Sign In / Providers → Google)
   LOGIN_GOOGLE: false
 };
