@@ -5,6 +5,9 @@
    2. GOOGLE_CLIENT_ID (opcional): ID de cliente OAuth web de Google Cloud, para subir evidencias a
       Google Drive. Si lo dejas vacío, las evidencias se registran con enlaces. */
 window.AULA_CONFIG = {
+  // Nombre de la institución y escudo (aparecen en la barra superior y en los informes impresos)
+  INSTITUCION: "IED Colegio Técnico Domingo Faustino Sarmiento",
+  ESCUDO: "icons/escudo.png",
   SUPABASE_URL: "https://kxjizqrbcyfqzdwmufzg.supabase.co",
   SUPABASE_KEY: "sb_publishable_Rc6g76ZZMmdIV509jkpmWQ__N7M0HfR",
   GOOGLE_CLIENT_ID: "448693819391-ohle7tt2msoaimv5s80v8psh4a1v2vgb.apps.googleusercontent.com",

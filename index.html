@@ -23,6 +23,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 14px 9px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .brand{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .brand b{font-size:17px;letter-spacing:.2px}
+.brand{align-items:center}
+.brand .escudo{height:38px;width:auto;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.brand .bt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.brand .bt small{font-size:11.5px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){.brand .escudo{height:32px}.brand .bt small{font-size:10.5px;max-width:52vw}}
 #who{font-size:12px;opacity:.85;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctx{display:flex;gap:6px;margin-top:8px}
 .ctx label{flex:1 1 0;min-width:0;display:flex;flex-direction:column;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;opacity:.95}
@@ -183,7 +188,7 @@ body.csolo .sd,body.csolo .ctx{display:none}
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><b>Aula Docente</b><span class="sp"></span><span id="who"></span><a id="gear" href="#ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></a></div>
+    <div class="brand"><img class="escudo" src="icons/escudo.png" alt="Escudo"><span class="bt"><b>Aula Docente</b><small id="instn"></small></span><span class="sp"></span><span id="who"></span><a id="gear" href="#ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></a></div>
     <div class="ctx" id="ctx"></div>
   </header>
   <nav id="nav"></nav>
@@ -217,6 +222,11 @@ function dbMsg(e){const c=e&&String(e.code||""),m=String((e&&e.message)||"");
 
 /* ---------- estado ---------- */
 const CFG=window.AULA_CONFIG||{};
+const INST_NOMBRE=()=>CFG.INSTITUCION||cfg().institucion||"";
+const ESCUDO_URL=new URL(CFG.ESCUDO||"icons/escudo.png",location.href).href;let ESCUDO_DATA="";
+fetch(ESCUDO_URL).then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const fr=new FileReader();fr.onload=()=>{ESCUDO_DATA=fr.result;};fr.readAsDataURL(b);}).catch(()=>{});
+document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("instn");if(n)n.textContent=CFG.INSTITUCION||"";});
+{const n=document.getElementById("instn");if(n)n.textContent=CFG.INSTITUCION||"";}
 let sb=null,session=null,uid=null,ready=false;const downloads=true;
 const driveOn=()=>!!CFG.GOOGLE_CLIENT_ID;
 const S={cfg:null,cursos:{},asigs:{},ests:{},acts:{},notas:{},asis:{},evid:{}};
@@ -512,7 +522,7 @@ function vAsistencia(){
  const perF=periodoDeFecha(UI.fecha);const perId=perF?perF.id:ctx.p;const perN=(cfg().periodos.find(p=>p.id===perId)||{}).nombre||"";
  const cnt={};for(const e of es){const c=reg[e.id];if(c)cnt[c]=(cnt[c]||0)+1;}
  const fechas=Object.values(S.asis).filter(x=>x.cursoId===cur.id&&x.asigId===as.id&&x.perId===ctx.p).map(x=>x.fecha).sort().reverse();
- let h=`<div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="sp">Asistencia</h2>${downloads?`<button class="btn sm" data-go="csvAsis">Exportar CSV</button>`:""}</div>
+ let h=`<div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="sp">Asistencia</h2>${downloads?`<button class="btn sm" data-go="pdfAsis">Imprimir / PDF</button><button class="btn sm" data-go="csvAsis">Exportar CSV</button>`:""}</div>
  <div class="row" style="margin-bottom:12px"><button class="btn" data-go="inas">Inasistencias del día</button><button class="btn" data-go="cons">Consolidado</button></div>
  <div class="card"><div class="f2"><label class="f">Fecha<input type="date" id="as_f" value="${UI.fecha}"></label><label class="f">Periodo<input type="text" value="${esc(perN)}${perF?"":" (por selección)"}" disabled></label></div>
  <label class="f">Tema de la clase<input type="text" id="as_tema" value="${esc(d&&d.tema||"")}" placeholder="Opcional"></label><label class="f">Observaciones de la clase<textarea id="as_obs" placeholder="Opcional" style="min-height:56px">${esc(d&&d.obs||"")}</textarea></label>
@@ -531,7 +541,7 @@ function vNotas(){
  const es=estsCurso(cur.id),acts=actsDe(cur.id,as.id,per.id),cs=comps(as),E=cfg().escala;
  const grupos=cs.map(c=>({c,acts:acts.filter(a=>a.compId===c.id)}));
  const huerf=acts.filter(a=>!cs.some(c=>c.id===a.compId));
- let h=`<div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="sp">Calificaciones</h2><button class="btn sm" data-go="stats">Estadísticas</button>${downloads?`<button class="btn sm" data-go="csvNotas">Exportar CSV</button>`:""}<button class="btn pri" data-go="act">+ Actividad</button></div>
+ let h=`<div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="sp">Calificaciones</h2><button class="btn sm" data-go="stats">Estadísticas</button>${downloads?`<button class="btn sm" data-go="pdfNotas">Imprimir / PDF</button><button class="btn sm" data-go="csvNotas">Exportar CSV</button>`:""}<button class="btn pri" data-go="act">+ Actividad</button></div>
  <div class="card sm"><div class="row"><div class="sp"><b>${esc(as.nombre)}</b> · ${esc(cur.nombre)} · ${esc(per.nombre)} (${esc(per.peso)}% del año)</div><button class="lnk sm" data-go="editAsig">Editar componentes</button></div>
  <div class="mut" style="margin-top:4px">${cs.map(c=>`${esc(c.nombre)} ${esc(c.peso)}%`).join(" · ")} · Escala ${esc(E.min)} a ${esc(E.max)}, aprueba con ${esc(E.aprob)}</div>
  <div class="row" style="margin-top:8px;gap:10px">${niveles().map(d=>`<span class="dtag"><i style="background:${d.color}"></i>${esc(d.nombre)} ${esc(d.desde)}–${esc(d.hasta)}</span>`).join("")}</div>
@@ -758,14 +768,45 @@ const csvC=v=>{const s=String(v??"");return /[;"\n]/.test(s)?'"'+s.replace(/"/g,
 const csv=rows=>"﻿"+rows.map(r=>r.map(csvC).join(";")).join("\r\n");
 const slug=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"");
 function bajar(filename,data){try{const blob=new Blob([data],{type:/\.csv$/.test(filename)?"text/csv;charset=utf-8":"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}catch(e){toast("No se pudo descargar el archivo.",true);}}
-function csvNotas(){const cur=S.cursos[ctx.c],as=S.asigs[ctx.a],per=cfg().periodos.find(p=>p.id===ctx.p);const acts=actsDe(cur.id,as.id,per.id);const cs=comps(as);
+function filasNotas(){const cur=S.cursos[ctx.c],as=S.asigs[ctx.a],per=cfg().periodos.find(p=>p.id===ctx.p);const acts=actsDe(cur.id,as.id,per.id);const cs=comps(as);
  const rows=[["Documento","Apellidos","Nombres",...acts.map(a=>a.nombre+" ("+((cs.find(c=>c.id===a.compId)||{}).nombre||"")+")"),...cs.map(c=>"Prom. "+c.nombre+" "+c.peso+"%"),"Definitiva "+per.nombre,"Desempeño","Acumulado año"]];
  for(const e of estsCurso(cur.id)){const n=notaPer(e.id,cur.id,as.id,per.id),ac=notaAcum(e.id,cur.id,as.id);rows.push([e.documento||"",e.apellidos||"",e.nombres||"",...acts.map(a=>{const v=notaAct(a.id,e.id);return v==null?"":fmt(v).replace(".",",");}),...cs.map(c=>{const m=promComp(e.id,acts,c.id);return m==null?"":fmt(m).replace(".",",");}),n==null?"":fmt(n).replace(".",","),desemp(n),ac==null?"":fmt(ac).replace(".",",")]);}
- bajar(`Notas_${slug(cur.nombre)}_${slug(as.nombre)}_${slug(per.nombre)}.csv`,csv(rows));}
-function csvAsis(){const cur=S.cursos[ctx.c],as=S.asigs[ctx.a],per=cfg().periodos.find(p=>p.id===ctx.p);const ds=Object.values(S.asis).filter(x=>x.cursoId===cur.id&&x.asigId===as.id&&x.perId===per.id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ return{cur,as,per,rows};}
+function csvNotas(){const {cur,as,per,rows}=filasNotas();bajar(`Notas_${slug(cur.nombre)}_${slug(as.nombre)}_${slug(per.nombre)}.csv`,csv(rows));}
+function pdfNotas(){const {cur,as,per,rows}=filasNotas();imprimirInforme({titulo:"Planilla de calificaciones",datos:[["Docente",cfg().docente],["Curso",cur.nombre],["Asignatura",as.nombre],["Periodo",per.nombre]],rows,firma:true});}
+function filasAsis(){const cur=S.cursos[ctx.c],as=S.asigs[ctx.a],per=cfg().periodos.find(p=>p.id===ctx.p);const ds=Object.values(S.asis).filter(x=>x.cursoId===cur.id&&x.asigId===as.id&&x.perId===per.id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
  const rows=[["Documento","Apellidos","Nombres",...ds.map(d=>fFecha(d.fecha)),"Clases","Fallas","Justificadas","Tardes","% asistencia",...marcasCfg().map(m=>m.nombre)]];
  for(const e of estsCurso(cur.id)){const r=resAsis(e.id,cur.id,as.id,per.id);const rm=resMarcas(e.id,cur.id,as.id,per.id);rows.push([e.documento||"",e.apellidos||"",e.nombres||"",...ds.map(d=>[(d.reg||{})[e.id],(d.extra||{})[e.id]].filter(Boolean).join("+")),r.ses,r.falta,r.just,r.tarde,r.pct==null?"":r.pct,...marcasCfg().map(m=>rm[m.c]||0)]);}
- bajar(`Asistencia_${slug(cur.nombre)}_${slug(as.nombre)}_${slug(per.nombre)}.csv`,csv(rows));}
+ return{cur,as,per,rows};}
+function csvAsis(){const {cur,as,per,rows}=filasAsis();bajar(`Asistencia_${slug(cur.nombre)}_${slug(as.nombre)}_${slug(per.nombre)}.csv`,csv(rows));}
+function pdfAsis(){const {cur,as,per,rows}=filasAsis();imprimirInforme({titulo:"Registro de asistencia",datos:[["Docente",cfg().docente],["Curso",cur.nombre],["Asignatura",as.nombre],["Periodo",per.nombre]],rows,firma:true,nota:"Códigos: "+(cfg().codigos||[]).map(c=>c.c+" = "+c.nombre).join(" · ")});}
+/* Informe imprimible con el escudo (el usuario lo guarda como PDF desde el diálogo de impresión) */
+function imprimirInforme({titulo,datos,rows,firma,nota,grupos}){
+ const tabla=(rs)=>`<table><thead><tr>${rs[0].map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rs.slice(1).map(r=>`<tr>${r.map((v,i)=>`<td class="${i<3?"tx":""}">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+ const cuerpo=grupos?grupos.map(g=>`<h3>${esc(g.titulo)}</h3>${tabla(g.rows)}`).join(""):tabla(rows);
+ const ancho=(grupos?grupos[0].rows[0]:rows[0]).length>12;
+ const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+ @page{size:${ancho?"landscape":"portrait"};margin:12mm}
+ body{font:11px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2630;margin:0}
+ .enc{display:flex;align-items:center;gap:14px;border-bottom:2.5px solid #1d5b79;padding-bottom:8px;margin-bottom:10px}
+ .enc img{height:68px}.enc .n{font-size:15px;font-weight:700}.enc .t{font-size:13px;color:#1d5b79;font-weight:700;margin-top:2px}
+ .dat{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 10px}.dat span b{font-weight:600;color:#5b6872}
+ table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9d0d4;padding:3px 5px;text-align:center}
+ th{background:#e7f0f5;font-size:10px}td.tx{text-align:left}tr{page-break-inside:avoid}thead{display:table-header-group}
+ h3{font-size:12px;margin:14px 0 5px}.nota{color:#5b6872;margin-top:8px}.firma{margin-top:42px;width:240px;border-top:1px solid #1b2630;padding-top:4px;text-align:center}
+ .pie{color:#5b6872;font-size:9.5px;margin-top:14px}
+ .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:6px;display:flex;gap:8px}.bar button{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid #1d5b79;background:#1d5b79;color:#fff;cursor:pointer}.bar button.s{background:#fff;color:#1d5b79}
+ @media screen{body{padding:12px 18px;max-width:1100px;margin:0 auto}}
+ @media print{.bar{display:none}}
+ </style></head><body><div class="bar"><button onclick="print()">Imprimir o guardar PDF</button><button class="s" onclick="close()">Cerrar</button></div>
+ <div class="enc"><img src="${ESCUDO_DATA||ESCUDO_URL}" alt=""><div><div class="n">${esc(INST_NOMBRE())}</div><div class="t">${esc(titulo)}</div></div></div>
+ <div class="dat">${datos.filter(d=>d[1]).map(d=>`<span><b>${esc(d[0])}:</b> ${esc(d[1])}</span>`).join("")}</div>
+ ${cuerpo}${nota?`<div class="nota">${esc(nota)}</div>`:""}${firma?`<div class="firma">${esc(cfg().docente||"Firma del docente")}<br><span style="color:#5b6872">Docente</span></div>`:""}
+ <div class="pie">Generado con Aula Docente el ${esc(fFecha(hoy()))}.</div>
+ <script>window.onload=()=>setTimeout(()=>print(),350);<\/script></body></html>`;
+ const w=window.open("","_blank");
+ if(w){w.document.open();w.document.write(html);w.document.close();return;}
+ const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.appendChild(f);f.srcdoc=html;setTimeout(()=>f.remove(),60000);}
 function backup(){const o={app:"aula-docente",version:1,fecha:new Date().toISOString(),cfg:cfg()};for(const k of Object.keys(COL))o[k]=Object.values(S[k]);bajar(`Aula_Docente_copia_${hoy()}.json`,JSON.stringify(o));}
 async function restaurar(file){let o;try{o=JSON.parse(await file.text());}catch(e){return toast("El archivo no es una copia válida.",true);}
  if(!o||o.app!=="aula-docente")return toast("El archivo no corresponde a una copia de Aula Docente.",true);
@@ -831,7 +872,7 @@ $("#main").addEventListener("click",async e=>{
   case"bDel":case"bMove":case"bRet":case"bReact":return bulk(d.go);case"act":return formAct();case"ev":return formEv();
   case"editAsig":return formAsig(S.asigs[ctx.a]);
   case"periodos":return formPeriodos();case"escala":return formEscala();case"codigos":return formCodigos();
-  case"csvNotas":return csvNotas();case"csvAsis":return csvAsis();case"backup":return backup();
+  case"csvNotas":return csvNotas();case"csvAsis":return csvAsis();case"pdfNotas":return pdfNotas();case"pdfAsis":return pdfAsis();case"backup":return backup();
   case"todosP":{const p=cfg().codigos.find(c=>c.tipo==="presente");const doc=asisDoc();for(const es of estsCurso(ctx.c))if(!doc.reg[es.id])doc.reg[es.id]=p.c;queueSave("asis",doc.id,300);renderMain();return;}
   case"borrarDia":{const k=asisKey(ctx.c,ctx.a,UI.fecha);if(await ask(`¿Borrar la asistencia del ${fFecha(UI.fecha)}?`,"Borrar",true)){try{await del("asis",k);}catch(x){toast(dbMsg(x),true);}}return;}
   case"probarDrive":{if(!ctx.c||!ctx.a)return toast("Selecciona curso y asignatura arriba.",true);t.disabled=true;try{const f=await carpeta(ctx.c,ctx.a);toast("Carpeta lista en Google Drive");}catch(x){toast(driveErr(x),true);}t.disabled=false;return;}
@@ -1096,7 +1137,7 @@ function pieSVG(datos,total,titulo){
   a0=a1;}
  const ley=datos.map((d,i)=>{const y=96+i*30;return `<rect x="300" y="${y-9}" width="14" height="14" rx="3" fill="${d.color}"/><text x="322" y="${y}" font-size="14" fill="#1b2630" dominant-baseline="central">${esc(d.nombre)} <tspan fill="#5b6872" font-size="12">(${esc(d.rango)})</tspan></text><text x="${W-14}" y="${y}" font-size="14" fill="#1b2630" text-anchor="end" dominant-baseline="central" font-weight="700">${d.v} · ${Math.round(1000*d.v/total)/10}%</text>`;}).join("");
  return `<svg class="pie" viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Distribución por nivel de desempeño" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" style="max-width:${W}px;display:block;margin:0 auto">
- <rect width="${W}" height="${H}" fill="#fff"/><text x="14" y="24" font-size="15" font-weight="700" fill="#1b2630">Distribución por nivel de desempeño</text><text x="14" y="44" font-size="12" fill="#5b6872">${esc(titulo)} · ${total} estudiante(s) con nota</text>${sl}${ley}</svg>`;
+ <rect width="${W}" height="${H}" fill="#fff"/>${ESCUDO_DATA?`<image href="${ESCUDO_DATA}" x="${W-50}" y="6" height="48" width="42" preserveAspectRatio="xMidYMid meet"/>`:""}${INST_NOMBRE()?`<text x="14" y="${H-10}" font-size="11" fill="#5b6872">${esc(INST_NOMBRE())}</text>`:""}<text x="14" y="24" font-size="15" font-weight="700" fill="#1b2630">Distribución por nivel de desempeño</text><text x="14" y="44" font-size="12" fill="#5b6872">${esc(titulo)} · ${total} estudiante(s) con nota</text>${sl}${ley}</svg>`;
 }
 function svgPNG(svg,nombre){if(!svg)return;const xml=new XMLSerializer().serializeToString(svg);const img=new Image();const vb=svg.viewBox.baseVal;const k=2;
  img.onload=()=>{const c=document.createElement("canvas");c.width=vb.width*k;c.height=vb.height*k;const g=c.getContext("2d");g.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(!b)return toast("No se pudo generar la imagen.",true);const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);},"image/png");};
@@ -1123,11 +1164,13 @@ function consolidado(){
  ${bloques.map(b=>{const tf=b.filas.reduce((s,f)=>s+f.r.falta,0),tj=b.filas.reduce((s,f)=>s+f.r.just,0);const ps=b.filas.filter(f=>f.r.pct!=null);const prom=ps.length?Math.round(ps.reduce((s,f)=>s+f.r.pct,0)/ps.length):null;
   return `<div style="margin-bottom:14px"><div class="row" style="margin-bottom:6px"><b class="sp">${esc(b.c.nombre)}</b><span class="mut sm">${b.dias} día(s) con registro · asistencia ${prom==null?"—":prom+"%"} · ${tf} fallas · ${tj} justificadas</span></div>
   ${b.docs.length?`<div class="tw"><table class="g"><thead><tr><th class="st">Estudiante</th><th>Clases</th><th>Fallas</th><th>Justif.</th><th>Tardes</th><th>% asist.</th>${mcs.map(m=>`<th>${esc(m.nombre)}</th>`).join("")}</tr></thead><tbody>${b.filas.map(({e,r})=>`<tr><td class="st">${esc(nomEst(e))}</td><td>${r.ses}</td><td style="${r.falta>=(+cfg().alertaFallas||3)?"color:var(--bad);font-weight:700":""}">${r.falta}</td><td>${r.just}</td><td>${r.tarde}</td><td>${r.pct==null?"—":r.pct+"%"}</td>${mcs.map(m=>`<td>${r.m[m.c]||0}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<div class="mut sm">Sin registros de asistencia en este rango.</div>'}</div>`;}).join("")}
- <div class="ft"><button class="btn" id="cn_txt">Copiar resumen</button><button class="btn pri" id="cn_csv">Descargar CSV</button></div>`,sh=>{
+ <div class="ft"><button class="btn" id="cn_txt">Copiar resumen</button><button class="btn" id="cn_pdf">Imprimir / PDF</button><button class="btn pri" id="cn_csv">Descargar CSV</button></div>`,sh=>{
   const upd=()=>{F.curso=$("#cn_c").value;F.asig=$("#cn_a").value;if($("#cn_p"))F.per=$("#cn_p").value;if($("#cn_d")){F.desde=$("#cn_d").value;F.hasta=$("#cn_h").value;}consolidado();};
   sh.addEventListener("change",ev=>{if(ev.target.matches("select,input[type=date]"))upd();});
   sh.addEventListener("click",ev=>{const b=ev.target.closest("[data-cm]");if(b){F.modo=b.dataset.cm;consolidado();}});
   const hb=$("#cn_hoy",sh);if(hb)hb.onclick=()=>{const p=periodoDeFecha(hoy())||cfg().periodos.find(x=>x.id===ctx.p)||{};F.desde=p.inicio||"";F.hasta=hoy();consolidado();};
+  $("#cn_pdf",sh).onclick=()=>{const head=["Documento","Apellidos","Nombres","Clases","Fallas","Justificadas","Tardes","% asistencia",...mcs.map(m=>m.nombre)];
+   imprimirInforme({titulo:"Consolidado de asistencia",datos:[["Docente",cfg().docente],["Asignatura",asigN],["Alcance",alcance]],firma:true,grupos:bloques.map(b=>({titulo:"Curso "+b.c.nombre+" · "+b.dias+" día(s) con registro",rows:[head,...b.filas.map(({e,r})=>[e.documento||"",e.apellidos||"",e.nombres||"",r.ses,r.falta,r.just,r.tarde,r.pct==null?"—":r.pct+"%",...mcs.map(m=>r.m[m.c]||0)])]}))});};
   $("#cn_csv",sh).onclick=()=>{const rows=[["Curso","Documento","Apellidos","Nombres","Clases","Fallas","Justificadas","Tardes","% asistencia",...mcs.map(m=>m.nombre)]];
    for(const b of bloques)for(const {e,r} of b.filas)rows.push([b.c.nombre,e.documento||"",e.apellidos||"",e.nombres||"",r.ses,r.falta,r.just,r.tarde,r.pct==null?"":r.pct,...mcs.map(m=>r.m[m.c]||0)]);
    bajar(`Consolidado_asistencia_${slug(F.curso?S.cursos[F.curso].nombre:"todos")}_${slug(alcance)}.csv`,csv(rows));};
