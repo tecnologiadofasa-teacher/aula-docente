@@ -29,10 +29,12 @@ jobs:
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No se encontraron SUPABASE_URL o SUPABASE_KEY en config.js"; exit 1; fi
           for intento in 1 2 3; do
             CODE=$(curl -s -o respuesta.txt -w '%{http_code}' --max-time 30 \
-              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
-              "$URL/rest/v1/docs?select=id&limit=1")
+              -H "apikey: $KEY" "$URL/rest/v1/docs?select=id&limit=1")
             echo "Intento $intento: HTTP $CODE"
             if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then echo "Supabase respondió; el proyecto sigue activo."; exit 0; fi
+            # Sin sesión, la base de datos responde "permiso denegado" (código 42501): eso también prueba
+            # que el proyecto está encendido y que la consulta llegó a la base de datos.
+            if grep -q '"code":"42501"' respuesta.txt; then echo "La base de datos respondió (acceso sin sesión denegado, como corresponde); el proyecto sigue activo."; exit 0; fi
             sleep 20
           done
           echo "Supabase no respondió correctamente. Si el proyecto está pausado, reactívelo en supabase.com (Resume project)."
